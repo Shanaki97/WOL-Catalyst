@@ -278,7 +278,9 @@ function orderedTreeRows(units){
  const groups=new Map();
  for(const u of units){const role=u.role||'Unassigned',lineage=u.lineage||'',branch=u.branch||'main',key=JSON.stringify([role,lineage,branch]);if(!groups.has(key))groups.set(key,{role,lineage,branch,units:[]});groups.get(key).units.push(u);}
  const rank=r=>{const i=roleOptions.indexOf(r);return i<0?roleOptions.length:i;};
- const cmp=(a,b)=>rank(a.role)-rank(b.role)||a.role.localeCompare(b.role)||a.lineage.localeCompare(b.lineage)||(a.branch==='main'?0:1)-(b.branch==='main'?0:1)||a.branch.localeCompare(b.branch);
+ const derived=row=>row.branch!=='main'||row.units.some(u=>u.branchOrigin&&units.some(v=>v.id===u.branchOrigin&&!row.units.includes(v)));
+ const tierCount=row=>new Set(row.units.map(u=>Number(u.tier))).size;
+ const cmp=(a,b)=>rank(a.role)-rank(b.role)||a.role.localeCompare(b.role)||Number(derived(a))-Number(derived(b))||tierCount(b)-tierCount(a)||a.lineage.localeCompare(b.lineage)||a.branch.localeCompare(b.branch);
  const rows=[...groups.values()].sort(cmp),out=[],done=new Set(),visiting=new Set();
  function visit(row){if(done.has(row)||visiting.has(row))return;visiting.add(row);for(const u of row.units){const parent=rows.find(p=>p!==row&&p.role===row.role&&p.units.some(v=>v.id===u.branchOrigin));if(parent)visit(parent);}visiting.delete(row);done.add(row);out.push(row);}
  rows.forEach(visit);return out;
